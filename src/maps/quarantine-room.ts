@@ -5,10 +5,10 @@
  * 좀비 거리·산소·ATP는 구역을 넘어가도 그대로 이어진다.
  *
  * 배경: scripts/draw-lab.mjs가 구역마다 따로 그린다 (기하는 lab-room과 같다 — 벽·충돌 자리 공통).
- *   3-1 room-qz-1 붉은 등·침대·신경세포 스크린 · 3-2 room-qz-2 호박색 등·배관·식물 재배대
- *   3-3 room-qz-3 보랏빛 등·서버랙·DNA 스크린
- * 장치 자리(A·B·C)는 세 구역이 같다 — 충돌 박스가 스프라이트에 맞춰져 있기 때문.
- *   A [3,6] dev-mito · B [7.5,3] dev-pedigree · C [7,8] dev-immune
+ *   3-1 room-qz-1 붉은 등·침대·혈액형 판정판/세포막 스크린 · 3-2 room-qz-2 호박색 등·배관·시약 선반·해당 과정 스크린
+ *   3-3 room-qz-3 보랏빛 등·서버랙·기록 상자·속보 스크린
+ * 장치 자리(A·B·C)는 세 구역이 같고, 장치 그림은 문제마다 다르다 — 단 자리의 발자국 크기로 그린다
+ * (충돌 박스·sink가 자리에 맞춰져 있다): A [3,6] 1.2×1.2 유리 기둥 · B [7.5,3] 1.4×0.9 모니터 · C [7,8] 1.0×1.0 낮은 콘솔
  * 혐오 표현 금지 원칙: 피·시체·괴물 그림 없음. 공포는 어둠·소리·창밖 그림자로만.
  * 좀비 거리·산소·ATP HUD는 src/stage/quarantine.ts가 맡는다(엔진 밖).
  */
@@ -16,6 +16,8 @@ import type { GameMap, MapObject } from "./types";
 
 interface Device {
   puzzleId: string;
+  /** 장치 그림 — scripts/draw-lab.mjs가 문제 내용대로 그린 dev-*.png. 자리의 발자국과 같은 크기로 그린다 */
+  sprite: string;
   name: string;
   digit: string;
 }
@@ -32,9 +34,9 @@ interface ZoneSpec {
 }
 
 const SLOT = [
-  { sprite: "dev-mito", tile: [3, 6] as [number, number], range: 1.7, sink: 22.4 },
-  { sprite: "dev-pedigree", tile: [7.5, 3] as [number, number], range: 1.6, sink: 20.8 },
-  { sprite: "dev-immune", tile: [7, 8] as [number, number], range: 1.6, sink: 16 },
+  { tile: [3, 6] as [number, number], range: 1.7, sink: 22.4 },
+  { tile: [7.5, 3] as [number, number], range: 1.6, sink: 20.8 },
+  { tile: [7, 8] as [number, number], range: 1.6, sink: 16 },
 ];
 
 const SPAWN: [number, number] = [5.5, 9.5];
@@ -43,7 +45,7 @@ function zone(z: ZoneSpec): GameMap {
   const devices: MapObject[] = z.devices.map((d, i) => ({
     id: d.puzzleId,
     name: d.name,
-    sprite: SLOT[i].sprite,
+    sprite: d.sprite,
     tile: SLOT[i].tile,
     range: SLOT[i].range,
     grounded: true,
@@ -94,9 +96,9 @@ function zone(z: ZoneSpec): GameMap {
 export const qz1 = zone({
   id: "qz-1",
   devices: [
-    { puzzleId: "nerve-relay", name: "혈액형 판정기", digit: "5" },
-    { puzzleId: "glucose-ctrl", name: "세포 호흡 분석기", digit: "2" },
-    { puzzleId: "immune-scan", name: "막 수송 분석기", digit: "1" },
+    { puzzleId: "nerve-relay", sprite: "dev-bloodtype", name: "혈액형 판정기", digit: "5" },
+    { puzzleId: "glucose-ctrl", sprite: "dev-respiration", name: "세포 호흡 분석기", digit: "2" },
+    { puzzleId: "immune-scan", sprite: "dev-transport", name: "막 수송 분석기", digit: "1" },
   ],
   code: "521",
   background: "room-qz-1",
@@ -107,9 +109,9 @@ export const qz1 = zone({
 export const qz2 = zone({
   id: "qz-2",
   devices: [
-    { puzzleId: "mito-reactor", name: "비상 발전기", digit: "3" },
-    { puzzleId: "enzyme-lock", name: "전자 전달계 제어기", digit: "0" },
-    { puzzleId: "photo-panel", name: "효소 반응 제어기", digit: "2" },
+    { puzzleId: "mito-reactor", sprite: "dev-glycolysis", name: "비상 발전기", digit: "3" },
+    { puzzleId: "enzyme-lock", sprite: "dev-etc", name: "전자 전달계 제어기", digit: "0" },
+    { puzzleId: "photo-panel", sprite: "dev-inhibitor", name: "효소 반응 제어기", digit: "2" },
   ],
   code: "302",
   background: "room-qz-2",
@@ -120,9 +122,9 @@ export const qz2 = zone({
 export const qz3 = zone({
   id: "qz-3",
   devices: [
-    { puzzleId: "news-opto", name: "뉴스 아카이브 ① 2026", digit: "3" },
-    { puzzleId: "news-treg", name: "뉴스 아카이브 ② 2025", digit: "2" },
-    { puzzleId: "news-baseedit", name: "뉴스 아카이브 ③ 2025", digit: "1" },
+    { puzzleId: "news-opto", sprite: "dev-news-opto", name: "뉴스 아카이브 ① 2026", digit: "3" },
+    { puzzleId: "news-treg", sprite: "dev-news-treg", name: "뉴스 아카이브 ② 2025", digit: "2" },
+    { puzzleId: "news-baseedit", sprite: "dev-news-baseedit", name: "뉴스 아카이브 ③ 2025", digit: "1" },
   ],
   code: "321",
   background: "room-qz-3",

@@ -50,7 +50,7 @@ export const labRoom: GameMap = {
     {
       id: "gene-flow",
       name: "효소 분석기",
-      sprite: "dev-sequencer",
+      sprite: "dev-enzyme-analyzer",
       tile: [7.5, 3],
       range: 1.6,
       grounded: true,

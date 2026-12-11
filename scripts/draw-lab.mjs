@@ -80,6 +80,9 @@ function wallG(side, at, zTop, inner) {
   const a = side === "L" ? -1 : 1;
   return `<g transform="matrix(${a},0.5,0,1,${ex.toFixed(1)},${ey.toFixed(1)})">${inner}</g>`;
 }
+/** 왼벽 스크린용 글자 — 왼벽은 좌우가 뒤집혀 그려지므로 글자만 다시 뒤집는다 */
+const flipText = (x, y, s, fill, size = 18) =>
+  `<text transform="translate(${x},${y}) scale(-1,1)" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="${size}" fill="${fill}">${s}</text>`;
 
 // ───────────────────────────── 방 배경 ─────────────────────────────
 
@@ -89,22 +92,29 @@ function wallG(side, at, zTop, inner) {
  *   sign    왼벽 앞 연구팀 간판           props   벽가·막힌 칸 위 소품 (blocks 안쪽에만 둔다)
  */
 const ZONES = {
-  // 3-1 생명 현상 연구팀 — 신경·항상성·면역: 병실 같은 연구실, 붉은 비상등, 신경세포 모식도와 심전도
+  // 3-1 생명 현상 연구팀 — 혈액형·세포 호흡·막 수송: 병실 같은 연구실, 붉은 비상등, 혈액형 판정판과 세포막, 심전도
   "qz-1": {
     light: () => C["danger"],
     sign: "생명 현상 연구팀",
     screen: (W, H, g) => {
       const s = [];
-      // 신경세포: 세포체 + 가지돌기 + 말이집 축삭돌기(랑비에결절) + 축삭돌기 말단
-      const cx = 70, cy = H * 0.42;
-      s.push(`<circle cx="${cx}" cy="${cy}" r="22" fill="${C["spectrum-violet"]}" fill-opacity="0.5" stroke="${C["screen-bright"]}" stroke-width="2"/>`);
-      for (const a of [2.2, 2.8, 3.5, 4.1, 1.6]) s.push(`<path d="M${cx},${cy} l${Math.cos(a) * 40},${Math.sin(a) * 40} l${Math.cos(a + 0.5) * 18},${Math.sin(a + 0.5) * 18}" stroke="${g}" stroke-width="3" fill="none"/>`);
-      const ax0 = cx + 22, ax1 = W * 0.72;
-      s.push(`<line x1="${ax0}" y1="${cy}" x2="${ax1}" y2="${cy}" stroke="${g}" stroke-width="3"/>`);
-      for (let x = ax0 + 12; x < ax1 - 30; x += 46) s.push(`<rect x="${x}" y="${cy - 9}" width="34" height="18" rx="9" fill="${C["hologram"]}" fill-opacity="0.55" stroke="${g}" stroke-width="1.5"/>`);
-      for (const dy of [-16, 0, 16]) s.push(`<line x1="${ax1}" y1="${cy}" x2="${ax1 + 18}" y2="${cy + dy}" stroke="${g}" stroke-width="2.5"/><circle cx="${ax1 + 20}" cy="${cy + dy}" r="4" fill="${C["toxic"]}"/>`);
-      // 활동전위 펄스
-      s.push(`<circle cx="${ax0 + 104}" cy="${cy}" r="7" fill="${C["danger"]}"/><circle cx="${ax0 + 104}" cy="${cy}" r="14" fill="${C["danger"]}" opacity="0.3"/>`);
+      // 혈액형 판정판 — 항A·항B 두 줄, 시료 두 개 (응집 = 알갱이)
+      const clump = (x, y) => [[-8, -4], [-2, 5], [6, -6], [8, 4], [0, -9], [-7, 7]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="4" fill="${C["danger"]}"/>`).join("");
+      // 왼벽은 좌우가 뒤집히므로 x가 큰 쪽이 화면 왼쪽 — 항A를 100에 둬야 왼쪽에 보인다
+      for (const [col, x] of [[C["spectrum-blue"], 100], [C["warn"], 42]]) {
+        s.push(flipText(x, 26, x === 100 ? "A" : "B", col, 20));
+        for (const [row, y] of [[0, 62], [1, 116]]) {
+          s.push(`<circle cx="${x}" cy="${y}" r="21" fill="${shade(C["white"], 0.3)}" stroke="${col}" stroke-width="3"/>`);
+          const agg = (x === 100 && row === 0) || (x === 42 && row === 1);
+          s.push(agg ? clump(x, y) : `<circle cx="${x}" cy="${y}" r="13" fill="${C["danger"]}" opacity="0.55"/>`);
+        }
+      }
+      // 세포막 — 인지질 이중층 + 통로 단백질 + 펌프, 물질이 드나드는 화살표
+      const bx = 140, bw = W * 0.72 - 150, by = 64;
+      s.push(bilayer(bx, by, bw, 9, C["warn"], C["steel"], [[bx + 50, bx + 72], [bx + bw - 44, bx + bw - 18]]));
+      s.push(`<rect x="${bx + 50}" y="${by - 8}" width="22" height="40" rx="4" fill="${C["hologram"]}"/><rect x="${bx + bw - 44}" y="${by - 10}" width="26" height="44" rx="6" fill="${C["fire"]}"/>`);
+      s.push(arrow(bx + 61, by - 30, bx + 61, by + 50, g, 3), arrow(bx + bw - 31, by + 54, bx + bw - 31, by - 30, C["toxic"], 3));
+      for (const [dx, dy] of [[14, -24], [100, -26], [30, 52], [120, 50]]) s.push(`<circle cx="${bx + dx}" cy="${by + dy}" r="4" fill="${C["screen-bright"]}"/>`);
       // 심전도 — 화면 아래 전체
       let ecg = "";
       for (let x = 8; x < W * 0.72; x += 4) {
@@ -131,7 +141,7 @@ const ZONES = {
       return o.join("");
     },
   },
-  // 3-2 생명 에너지 연구팀 — 세포호흡·효소·광합성: 배관과 발전 설비, 호박색 경고등, 식물 재배대
+  // 3-2 생명 에너지 연구팀 — 해당 과정·전자 전달계·효소 저해: 배관과 발전 설비, 호박색 경고등, 시약 선반
   "qz-2": {
     light: () => C["warn"],
     sign: "생명 에너지 연구팀",
@@ -143,10 +153,11 @@ const ZONES = {
       let cr = `M${mx - 66},${my}`;
       for (let k = 0; k < 8; k++) cr += ` q8,${k % 2 ? 30 : -30} 16,0`;
       s.push(`<path d="${cr}" stroke="${C["warn"]}" stroke-width="2.5" fill="none"/>`);
-      // 엽록체 (가운데) — 타이라코이드 더미
-      const px = W * 0.56, py = H * 0.42;
-      s.push(`<ellipse cx="${px}" cy="${py}" rx="70" ry="38" fill="${C["success"]}" fill-opacity="0.2" stroke="${C["toxic"]}" stroke-width="3"/>`);
-      for (const dx of [-38, -10, 18, 44]) for (let k = 0; k < 4; k++) s.push(`<rect x="${px + dx - 9}" y="${py - 14 + k * 7}" width="18" height="5" rx="2" fill="${C["toxic"]}" opacity="0.8"/>`);
+      // 해당 과정 (가운데) — 포도당(육각형) 1 → 피루브산 2
+      const px = 226, py = H * 0.42;
+      s.push(hexagon(px - 36, py, 20, C["warn"], C["screen-bright"], 2));
+      s.push(arrow(px - 14, py - 4, px + 14, py - 22, g, 3), arrow(px - 14, py + 4, px + 14, py + 22, g, 3));
+      s.push(`<circle cx="${px + 28}" cy="${py - 26}" r="12" fill="${C["fire"]}"/><circle cx="${px + 28}" cy="${py + 26}" r="12" fill="${C["fire"]}"/>`);
       // ATP 배터리 칸 (아래) — 거의 비었다
       for (let k = 0; k < 10; k++) s.push(`<rect x="${20 + k * 26}" y="${H - 46}" width="20" height="26" rx="3" fill="${k < 2 ? C["danger"] : C["screen-bright"]}" opacity="${k < 2 ? 0.9 : 0.12}"/>`);
       // 왼벽은 좌우가 뒤집혀 그려지므로 글자만 다시 뒤집는다
@@ -155,15 +166,13 @@ const ZONES = {
     },
     props: () => {
       const o = [];
-      // 왼벽 앞: 식물 재배대 (흙판 + 잎)
+      // 왼벽 앞: 시약 선반 (효소·저해제 병 두 단)
       o.push(box(-0.4, 8.4, 0.6, 11.2, 64, shade(C["steel"], 0.65), 0));
-      o.push(box(-0.35, 8.45, 0.55, 11.15, 8, shade(C["fire"], 0.35), 64));
-      for (const fy of [8.8, 9.4, 10.0, 10.6]) {
-        const [lx, ly] = iso(0.1, fy, 86);
-        o.push(`<ellipse cx="${lx}" cy="${ly}" rx="18" ry="12" fill="${shade(C["success"], 0.6)}"/><ellipse cx="${lx - 6}" cy="${ly - 8}" rx="10" ry="8" fill="${shade(C["toxic"], 0.55)}"/>`);
+      o.push(box(-0.4, 8.4, 0.2, 11.2, 6, shade(C["steel"], 0.8), 130));
+      for (const [k, fy] of [8.8, 9.3, 9.8, 10.3, 10.8].entries()) {
+        o.push(cylinder(0.15, fy, 0.11, 34, shade([C["warn"], C["toxic"], C["danger"], C["spectrum-cyan"], C["fire"]][k], 0.6), 64, { opacity: 0.9 }));
+        if (k % 2 === 0) o.push(cylinder(-0.1, fy + 0.2, 0.09, 30, shade(C["spectrum-violet"], 0.8), 136, { opacity: 0.85 }));
       }
-      // 꺼진 재배등 막대
-      o.push(box(-0.4, 8.4, -0.2, 11.2, 6, shade(C["warn"], 0.5), 190));
       // 넘어진 가스통 (상자 자리)
       o.push(cylinder(1.1, 10.5, 0.32, 40, shade(C["warn"], 0.5), 0));
       // 바리케이드: 발전 배터리 캐비닛 (해저드 띠)
@@ -177,38 +186,44 @@ const ZONES = {
       return o.join("");
     },
   },
-  // 3-3 유전자 분석 연구팀 — DNA·가계도·생명공학: 서버랙과 시퀀서, 차가운 보랏빛 비상등
+  // 3-3 최신 생명과학 뉴스 아카이브 — 광유전학·조절 T세포·염기 편집 속보: 서버랙과 기록 상자, 차가운 보랏빛 비상등
   "qz-3": {
     light: () => C["spectrum-violet"],
-    sign: "유전자 분석 연구팀",
+    sign: "뉴스 아카이브",
     screen: (W, H, g) => {
       const s = [];
-      // 큰 이중나선 (가로)
-      let s1 = "", s2 = "";
-      for (let x = 10; x <= W * 0.6; x += 3) {
-        const a = Math.sin(x / 18) * 30;
-        s1 += `${x === 10 ? "M" : "L"}${x},${H * 0.3 + a} `;
-        s2 += `${x === 10 ? "M" : "L"}${x},${H * 0.3 - a} `;
-        if (x % 15 === 10) s.push(`<line x1="${x}" y1="${H * 0.3 + a}" x2="${x}" y2="${H * 0.3 - a}" stroke="${[C["success"], C["spectrum-red"], C["warn"], C["spectrum-cyan"]][(x / 15) % 4 | 0]}" stroke-width="3" opacity="0.85"/>`);
+      const R = W * 0.72;
+      // 속보 띠
+      s.push(`<rect x="8" y="8" width="${R - 8}" height="32" fill="${C["danger"]}" opacity="0.85"/>`);
+      s.push(flipText(R / 2 + 4, 31, "BREAKING · BIO NEWS", C["screen-bright"], 19));
+      // 기사 썸네일 세 칸 — ① 빛 + 신경세포 ② Y자 항체 + T세포 ③ 간 + 염기 한 칸
+      const tw = (R - 32) / 3, ty = 52, th = 104;
+      for (let k = 0; k < 3; k++) {
+        const tx = 8 + k * (tw + 8), mx = tx + tw / 2, my = ty + th / 2;
+        s.push(`<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="${C["bg-void"]}" opacity="0.55" stroke="${g}" stroke-opacity="0.5"/>`);
+        if (k === 0) {
+          s.push(`<polygon points="${mx - 6},${ty + 6} ${mx + 6},${ty + 6} ${mx + 30},${my + 10} ${mx - 30},${my + 10}" fill="${C["spectrum-blue"]}" opacity="0.5"/>`);
+          s.push(`<circle cx="${mx}" cy="${my + 6}" r="12" fill="${C["screen-bright"]}"/>`);
+          for (const a of [2.4, 3.2, 0.2, 1.0]) s.push(`<line x1="${mx}" y1="${my + 6}" x2="${mx + Math.cos(a) * 30}" y2="${my + 6 + Math.sin(a) * 30}" stroke="${C["screen-bright"]}" stroke-width="3"/>`);
+        } else if (k === 1) {
+          s.push(`<path d="M${mx - 18},${my + 36} L${mx - 18},${my + 6} L${mx - 32},${my - 18} M${mx - 18},${my + 6} L${mx - 4},${my - 18}" stroke="${C["hologram"]}" stroke-width="6" fill="none" stroke-linecap="round"/>`);
+          s.push(`<circle cx="${mx + 18}" cy="${my - 4}" r="17" fill="${C["spectrum-cyan"]}" opacity="0.85"/><circle cx="${mx + 18}" cy="${my - 4}" r="7" fill="${C["spectrum-violet"]}"/>`);
+        } else {
+          s.push(`<path d="M${mx - 30},${my - 6} Q${mx - 26},${my - 34} ${mx},${my - 30} Q${mx + 26},${my - 28} ${mx + 24},${my - 10} Q${mx + 18},${my + 14} ${mx - 8},${my + 14} Q${mx - 32},${my + 14} ${mx - 30},${my - 6} Z" fill="${shade(C["fire"], 0.6)}"/>`);
+          for (let r = 0; r < 4; r++) s.push(`<line x1="${mx - 26}" y1="${my + 24 + r * 6}" x2="${mx + 26}" y2="${my + 24 + r * 6}" stroke="${r === 2 ? C["toxic"] : C["steel"]}" stroke-width="${r === 2 ? 4 : 2}"/>`);
+        }
       }
-      s.push(`<path d="${s1}" stroke="${g}" stroke-width="4" fill="none"/><path d="${s2}" stroke="${C["hologram"]}" stroke-width="4" fill="none"/>`);
-      // 전기 영동 레인 (아래 왼쪽)
-      for (let l = 0; l < 6; l++) {
-        s.push(`<rect x="${16 + l * 34}" y="${H * 0.56}" width="24" height="${H * 0.38}" fill="${C["bg-void"]}" opacity="0.5"/>`);
-        for (let b = 0; b < 4; b++) s.push(`<rect x="${18 + l * 34}" y="${H * 0.58 + ((l * 13 + b * 29) % 70)}" width="20" height="4" fill="${C["spectrum-cyan"]}" opacity="0.85"/>`);
-      }
-      // 염색체 X자 (오른쪽 아래)
-      for (const [qx, qy] of [[W * 0.45, H * 0.72], [W * 0.55, H * 0.72]]) s.push(`<g stroke="${C["spectrum-violet"]}" stroke-width="7" stroke-linecap="round"><line x1="${qx - 10}" y1="${qy - 22}" x2="${qx + 10}" y2="${qy + 22}"/><line x1="${qx + 10}" y1="${qy - 22}" x2="${qx - 10}" y2="${qy + 22}"/></g>`);
+      // 아래 자막 줄
+      for (let k = 0; k < 2; k++) s.push(`<rect x="8" y="${H - 40 + k * 14}" width="${R - 8 - k * 90}" height="6" fill="${g}" opacity="${0.5 - k * 0.2}"/>`);
       return s.join("");
     },
     props: () => {
       const o = [];
-      // 왼벽 앞: 시퀀서 + 시험관 랙
+      // 왼벽 앞: 기록 상자 선반 + 쌓인 신문
       o.push(box(-0.4, 8.4, 0.6, 11.2, 70, shade(C["steel"], 0.6), 0));
-      o.push(box(-0.3, 8.6, 0.5, 9.7, 50, shade(C["steel-dark"], 1.2), 70));
-      for (const fy of [10.0, 10.25, 10.5, 10.75]) o.push(cylinder(0.1, fy, 0.05, 30, shade(C["spectrum-cyan"], 0.7), 70, { opacity: 0.85 }));
-      // 쓰러진 캐비닛 (상자 자리)
-      o.push(box(0.7, 10.1, 1.5, 10.9, 30, shade(C["spectrum-violet"], 0.35), 0));
+      for (const [k, fy] of [8.6, 9.3, 10.0, 10.7].entries()) o.push(box(-0.3, fy, 0.45, fy + 0.55, 34 + (k % 2) * 12, shade(C["warn"], 0.35 + (k % 2) * 0.08), 70));
+      // 쓰러진 신문 더미 (상자 자리)
+      for (let k = 0; k < 4; k++) o.push(box(0.75, 10.15, 1.45, 10.85, 7, shade(C["screen-bright"], 0.55 - k * 0.05), k * 8));
       // 바리케이드 자리: 서버랙 (깜빡이는 LED 줄)
       o.push(box(8.3, -0.45, 9.0, 0.35, 230, shade(C["bg-void"], 1.6), 0));
       for (let k = 0; k < 9; k++) {
@@ -306,20 +321,17 @@ function room(theme, zone = null) {
     for (let gx = 0; gx < W; gx += 24) scr.push(`<line x1="${gx}" y1="0" x2="${gx}" y2="${H}" stroke="${glowC}" stroke-opacity="0.08"/>`);
     for (let gy = 0; gy < H; gy += 24) scr.push(`<line x1="0" y1="${gy}" x2="${W}" y2="${gy}" stroke="${glowC}" stroke-opacity="0.08"/>`);
     if (Z) scr.push(Z.screen(W, H, glowC));
-    // DNA 이중나선 (왼쪽) — STAGE 1·히든 기본 화면
+    // STAGE 1 기본 화면 — 1-3 에너지 피라미드(왼쪽) · 1-1 삼투로 물이 드나드는 세포(가운데) · 1-2 효소(오른쪽 위)
     else {
-    const hx = 60, amp = 34;
-    let s1 = "", s2 = "";
-    for (let t = 0; t <= H - 24; t += 3) {
-      const yy = 12 + t;
-      const a = Math.sin(t / 16) * amp, b = -a;
-      s1 += `${t === 0 ? "M" : "L"}${hx + a},${yy} `;
-      s2 += `${t === 0 ? "M" : "L"}${hx + b},${yy} `;
-      if (t % 15 === 0) scr.push(`<line x1="${hx + a}" y1="${yy}" x2="${hx + b}" y2="${yy}" stroke="${t % 30 ? C["success"] : C["spectrum-red"]}" stroke-width="3" opacity="0.85"/>`);
+    const px = 48, pb = H - 36;
+    for (const [k, col] of [[0, C["toxic"]], [1, C["warn"]], [2, C["danger"]]]) {
+      const w = 80 - k * 26;
+      scr.push(`<rect x="${px - w / 2}" y="${pb - (k + 1) * 40}" width="${w}" height="36" fill="${col}" opacity="0.8"/>`);
     }
-    scr.push(`<path d="${s1}" stroke="${glowC}" stroke-width="4" fill="none"/>`, `<path d="${s2}" stroke="${C["hologram"]}" stroke-width="4" fill="none"/>`);
-    // 동물 세포 모식도 (가운데)
-    const cx = W * 0.47, cy = H * 0.5;
+    // 동물 세포 모식도 (가운데) + 물이 드나드는 화살표
+    const cx = W * 0.5, cy = H * 0.5;
+    for (const [ax, ay, rot] of [[cx - 98, cy, 0], [cx + 98, cy, 180], [cx, cy - 84, 90], [cx, cy + 84, -90]])
+      scr.push(`<g transform="translate(${ax},${ay}) rotate(${rot})"><line x1="0" y1="0" x2="18" y2="0" stroke="${C["spectrum-cyan"]}" stroke-width="4"/><polygon points="26,0 16,-7 16,7" fill="${C["spectrum-cyan"]}"/></g>`);
     scr.push(`<ellipse cx="${cx}" cy="${cy}" rx="78" ry="62" fill="${glowC}" fill-opacity="0.1" stroke="${glowC}" stroke-width="3"/>`);
     scr.push(`<circle cx="${cx - 8}" cy="${cy - 4}" r="22" fill="${C["spectrum-violet"]}" fill-opacity="0.55" stroke="${C["screen-bright"]}" stroke-width="2"/>`);
     scr.push(`<circle cx="${cx - 12}" cy="${cy - 8}" r="7" fill="${C["screen-bright"]}" opacity="0.8"/>`);
@@ -537,9 +549,12 @@ function room(theme, zone = null) {
 
 // ───────────────────────────── 장치 스프라이트 ─────────────────────────────
 
-/** 장치 하나 — 바닥 발자국 fw×fd 타일을 원점 중심에 놓고 그린다. 밑변 꼭짓점이 그림 맨 아래. */
-const TOPS = { "dev-microscope": 200, "dev-sequencer": 200, "dev-ecotank": 200, "dev-mito": 250, "dev-pedigree": 220, "dev-immune": 170 };
-function device(name, fw, fd, draw, topH = TOPS[name] ?? 260) {
+/**
+ * 장치 하나 — 바닥 발자국 fw×fd 타일을 원점 중심에 놓고 그린다. 밑변 꼭짓점이 그림 맨 아래.
+ * 자리(A·B·C)마다 발자국이 정해져 있다 — 맵의 blocks·sink가 거기에 맞춰져 있으므로
+ * 새 장치도 자리의 발자국을 그대로 쓴다: A 1.6×1.0(STAGE 1)·1.2×1.2(STAGE 3) / B 1.0×1.0·1.4×0.9 / C 1.3×0.9·1.0×1.0
+ */
+function device(name, fw, fd, topH, draw) {
   const parts = draw({ x0: -fw / 2, x1: fw / 2, y0: -fd / 2, y1: fd / 2 });
   const minX = -(fw / 2 + fd / 2) * TW - 6;
   const maxX = (fw / 2 + fd / 2) * TW + 6;
@@ -549,97 +564,306 @@ function device(name, fw, fd, draw, topH = TOPS[name] ?? 260) {
   return { name, svg, sink: (fw + fd) * 16 - 16 };
 }
 
+/** 남서면(y = yF 평면, 화면 왼쪽 아래를 보는 면)에 붙이는 평면 그림. 원점 = iso(xa, yF, zTop), u → +x, 아래 → +y */
+const faceSW = (xa, yF, zTop, inner) => {
+  const [ox, oy] = iso(xa, yF, zTop);
+  return `<g transform="matrix(1,0.5,0,1,${ox.toFixed(1)},${oy.toFixed(1)})">${inner}</g>`;
+};
+/** 남동면(x = xF 평면)에 붙이는 평면 그림. 원점 = iso(xF, yb, zTop)(앞 모서리), u → -y(안쪽) */
+const faceSE = (xF, yb, zTop, inner) => {
+  const [ox, oy] = iso(xF, yb, zTop);
+  return `<g transform="matrix(1,-0.5,0,1,${ox.toFixed(1)},${oy.toFixed(1)})">${inner}</g>`;
+};
+/** 화면 위 글자 — 작은 그림이라 굵게 */
+const label = (x, y, s, fill, size = 14, anchor = "middle") =>
+  `<text x="${x}" y="${y}" font-family="Consolas, 'Courier New', monospace" font-weight="700" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${s}</text>`;
+/** 화살표 (선 + 촉) */
+const arrow = (x1, y1, x2, y2, col, w = 2.5) => {
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 6;
+  const p1 = [x2 - Math.cos(a - 0.5) * h, y2 - Math.sin(a - 0.5) * h], p2 = [x2 - Math.cos(a + 0.5) * h, y2 - Math.sin(a + 0.5) * h];
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"/><polygon points="${x2},${y2} ${p1[0].toFixed(1)},${p1[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}" fill="${col}"/>`;
+};
+/** 육각형 (포도당) */
+const hexagon = (cx, cy, r, fill, stroke = "none", sw = 0) =>
+  `<polygon points="${[0, 1, 2, 3, 4, 5].map((k) => `${(cx + Math.cos((k * Math.PI) / 3) * r).toFixed(1)},${(cy + Math.sin((k * Math.PI) / 3) * r).toFixed(1)}`).join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+/** 팩맨 모양 효소 — 입(활성 부위)이 오른쪽 */
+const enzyme = (cx, cy, r, fill) => {
+  const a = 0.55;
+  return `<path d="M${cx},${cy} L${(cx + Math.cos(-a) * r).toFixed(1)},${(cy + Math.sin(-a) * r).toFixed(1)} A${r},${r} 0 1 0 ${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)} Z" fill="${fill}"/>`;
+};
+/** 인지질 이중층 띠 — (x, y)부터 폭 w, 머리 지름 d */
+const bilayer = (x, y, w, d, head, tail, gaps = []) => {
+  const s = [];
+  for (let u = x + d / 2; u < x + w; u += d + 1) {
+    if (gaps.some(([g0, g1]) => u > g0 && u < g1)) continue;
+    s.push(`<circle cx="${u.toFixed(1)}" cy="${y}" r="${d / 2}" fill="${head}"/><circle cx="${u.toFixed(1)}" cy="${y + d * 2.6}" r="${d / 2}" fill="${head}"/>`);
+    s.push(`<line x1="${u.toFixed(1)}" y1="${y + d / 2}" x2="${u.toFixed(1)}" y2="${y + d * 2.1}" stroke="${tail}" stroke-width="1.5"/>`);
+  }
+  return s.join("");
+};
+/** 어두운 장치 몸체 · 세워 둔 모니터 (B 자리 공통 골격) */
+const darkBody = (x0, y0, x1, y1, h) => box(x0, y0, x1, y1, h, shade(C["steel"], 0.55), 0);
+function standMonitor({ x0, x1, y0, y1 }, screen, glow) {
+  const W = (x1 - x0 - 0.3) * 64, H = 104;
+  return [
+    box(x0, y0, x1, y1, 80, shade(C["steel"], 0.5), 0),
+    box(x0 + 0.1, y0 + 0.05, x1 - 0.1, y0 + 0.25, 120, shade(C["steel-dark"], 0.8), 80),
+    `<ellipse cx="${iso(0, y0 + 0.25, 150)[0]}" cy="${iso(0, y0 + 0.25, 150)[1]}" rx="56" ry="46" fill="${glow}" opacity="0.18" filter="url(#g)"/>`,
+    faceSW(x0 + 0.15, y0 + 0.25, 195, `<rect x="-3" y="-3" width="${W + 6}" height="${H + 6}" fill="${C["steel-dark"]}"/><rect width="${W}" height="${H}" fill="${shade(C["bg-void"], 1.3)}"/><rect width="${W}" height="${H}" fill="${glow}" opacity="0.06"/>${screen(W, H)}`),
+    `<circle cx="${iso(x1, y1, 60)[0] - 14}" cy="${iso(x1, y1, 60)[1]}" r="4" fill="${glow}"/>`,
+  ].join("");
+}
+/** 유리 기둥 장치 (A 자리 공통 골격) — inner는 기둥 가운데(z 120)를 원점으로 그린다 */
+function glassColumn({ x0, x1, y0, y1 }, glow, inner, sideLabel) {
+  const [, cy] = iso(0, 0, 125);
+  return [
+    box(x0, y0, x1, y1, 50, shade(C["steel"], 0.55), 0),
+    `<ellipse cx="0" cy="${iso(0, 0, 130)[1]}" rx="70" ry="70" fill="${glow}" opacity="0.3" filter="url(#g)"/>`,
+    cylinder(0, 0, 0.42, 150, shade(C["lab-glass"], 0.55), 50, { opacity: 0.55 }),
+    `<g transform="translate(0,${cy})">${inner}</g>`,
+    cylinder(0, 0, 0.45, 14, shade(C["steel-dark"], 0.9), 200),
+    box(x1 - 0.25, y0 + 0.1, x1, y0 + 0.5, 90, shade(C["steel-dark"], 0.8), 0),
+    faceSE(x1, y0 + 0.5, 84, `<rect x="2" y="0" width="22" height="70" fill="${shade(C["bg-void"], 1.3)}"/>${sideLabel}`),
+  ].join("");
+}
+/** 낮은 상자 + 앞면 화면 (C 자리 공통 골격) */
+function lowConsole({ x0, x1, y0, y1 }, glow, top, screen) {
+  const W = (x1 - x0) * 64 - 12, H = 46;
+  return [
+    darkBody(x0, y0, x1, y1, 96),
+    top,
+    faceSW(x0, y1, 90, `<rect x="5" y="0" width="${W + 2}" height="${H + 2}" fill="${C["steel-dark"]}"/><rect x="6" y="1" width="${W}" height="${H}" fill="${shade(C["bg-void"], 1.3)}"/><g transform="translate(6,1)">${screen(W, H)}</g>`),
+    `<ellipse cx="0" cy="${iso(0, 0, 130)[1]}" rx="40" ry="18" fill="${glow}" opacity="0.25" filter="url(#g)"/>`,
+  ].join("");
+}
+
 const DEV = [];
-// STAGE 1 — 밝은 연구소
-DEV.push(device("dev-microscope", 1.6, 1.0, ({ x0, x1, y0, y1 }) => [
-  box(x0, y0, x1, y1, 78, C["white"], 0, { left: C["lab-wall-shade"], right: shade(C["lab-trim"], 1.1) }),
-  box(x0, y0, x1, y1, 7, C["lab-accent"], 78),
-  // 현미경: 받침 + 기둥 + 경통 + 접안
-  box(-0.25, -0.2, 0.15, 0.2, 10, C["steel-dark"], 85),
-  box(-0.22, 0.05, -0.08, 0.18, 70, C["steel"], 95),
-  cylinder(-0.02, 0.0, 0.08, 46, C["steel"], 128),
-  cylinder(-0.02, 0.0, 0.05, 22, C["steel-dark"], 168),
-  box(-0.12, -0.12, 0.12, 0.12, 6, C["lab-glass"], 112),
-  // 슬라이드 상자 + 시약병
-  box(0.3, -0.35, 0.65, -0.05, 14, C["spectrum-cyan"], 85),
-  cylinder(0.55, 0.25, 0.07, 28, C["lab-accent"], 85, { opacity: 0.85 }),
-].join("")));
 
-DEV.push(device("dev-sequencer", 1.0, 1.0, ({ x0, x1, y0, y1 }) => [
-  box(x0, y0, x1, y1, 170, C["white"], 0, { left: C["lab-wall-shade"], right: shade(C["lab-trim"], 1.05) }),
-  // 앞면(남서) 화면 — 염기 색 막대
-  `<g transform="matrix(1,0.5,0,1,${iso(x0, y1, 150)[0] + 8},${iso(x0, y1, 150)[1] + 4})">
-     <rect x="0" y="0" width="48" height="74" fill="${shade(C["line"], 0.5)}"/>
-     ${[C["toxic"], C["hologram"], C["success"], C["spectrum-red"], C["toxic"], C["success"], C["hologram"], C["spectrum-red"]].map((c, k) => `<rect x="${4 + (k % 4) * 11}" y="${6 + Math.floor(k / 4) * 34}" width="8" height="${12 + ((k * 7) % 16)}" fill="${c}"/>`).join("")}
-   </g>`,
-  `<g transform="matrix(1,-0.5,0,1,${iso(x1, y1, 150)[0] + 6},${iso(x1, y1, 150)[1] - 6})"><rect x="0" y="0" width="40" height="10" fill="${C["lab-accent"]}"/><rect x="0" y="20" width="40" height="6" fill="${C["steel"]}"/></g>`,
-  box(x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, 8, C["lab-accent"], 170),
-].join("")));
+// ── STAGE 1 — 밝은 연구소 (흰 몸체 + 청록 띠) ──
+const labBody = (x0, y0, x1, y1, h, z0 = 0) => box(x0, y0, x1, y1, h, C["white"], z0, { left: C["lab-wall-shade"], right: shade(C["lab-trim"], 1.08) });
 
-// 생태 수조 (아쿠아리움) — 통합과학2 생태계 퍼즐. 앞면(남서면)에 물풀·물고기를 그린다
-DEV.push(device("dev-ecotank", 1.3, 0.9, ({ x0, x1, y0, y1 }) => {
+// 1-1 확산과 삼투 — 현미경 + U자관 삼투 장치(반투과성 막, 높아진 쪽에 용질) + 잉크가 퍼지는 비커
+DEV.push(device("dev-microscope", 1.6, 1.0, 200, ({ x0, x1, y0, y1 }) => {
+  const [ux, uy] = iso(0.5, 0.05, 85);
+  const utube = [
+    `<rect x="-3" y="-4" width="6" height="12" fill="${C["steel-dark"]}"/>`,
+    `<path d="M-17,-76 L-17,-12 Q-17,4 0,4 Q17,4 17,-12 L17,-76" stroke="${C["lab-glass"]}" stroke-width="13" fill="none" opacity="0.75"/>`,
+    `<path d="M-17,-60 L-17,-12 Q-17,4 0,4 Q17,4 17,-12 L17,-34" stroke="${C["spectrum-cyan"]}" stroke-width="8" fill="none"/>`,
+    `<line x1="0" y1="-4" x2="0" y2="12" stroke="${C["keycap"]}" stroke-width="2.5" stroke-dasharray="3 2"/>`,
+    ...[-52, -40, -28, -16].map((y) => `<circle cx="-17" cy="${y}" r="2.6" fill="${C["spectrum-violet"]}"/>`),
+    `<path d="M-26,-60 l-6,0 M17,-34 l9,0" stroke="${C["keycap"]}" stroke-width="2"/>`,
+  ].join("");
+  return [
+    labBody(x0, y0, x1, y1, 78),
+    box(x0, y0, x1, y1, 7, C["lab-accent"], 78),
+    // 잉크 비커 (확산) — 가운데 진하고 바깥으로 옅게
+    cylinder(-0.58, 0.18, 0.15, 44, C["lab-glass"], 85, { opacity: 0.55 }),
+    cylinder(-0.58, 0.18, 0.13, 28, C["spectrum-violet"], 86, { opacity: 0.22 }),
+    cylinder(-0.58, 0.18, 0.06, 22, C["spectrum-violet"], 86, { opacity: 0.6 }),
+    // 현미경: 받침 + 기둥 + 경통 + 접안
+    box(-0.25, -0.2, 0.15, 0.2, 10, C["steel-dark"], 85),
+    box(-0.22, 0.05, -0.08, 0.18, 70, C["steel"], 95),
+    cylinder(-0.02, 0.0, 0.08, 46, C["steel"], 128),
+    cylinder(-0.02, 0.0, 0.05, 22, C["steel-dark"], 168),
+    box(-0.12, -0.12, 0.12, 0.12, 6, C["lab-glass"], 112),
+    // U자관 삼투 장치
+    `<g transform="translate(${ux.toFixed(1)},${uy.toFixed(1)})">${utube}</g>`,
+  ].join("");
+}));
+
+// 1-2 효소 — 앞 화면: 효소-기질 결합 + 온도에 따른 반응 속도(최적 온도) 곡선, 위: 시험관 랙
+DEV.push(device("dev-enzyme-analyzer", 1.0, 1.0, 210, ({ x0, x1, y0, y1 }) => {
+  const scr = (W, H) => [
+    enzyme(20, 22, 15, C["lab-accent"]),
+    `<polygon points="31,16 44,22 31,28" fill="${C["success"]}"/>`,
+    `<line x1="4" y1="${H - 8}" x2="${W - 4}" y2="${H - 8}" stroke="${C["lab-glass"]}" stroke-width="2"/><line x1="5" y1="${H - 8}" x2="5" y2="44" stroke="${C["lab-glass"]}" stroke-width="2"/>`,
+    `<path d="M6,${H - 10} C18,${H - 12} 24,48 31,49 C36,50 38,${H - 12} ${W - 6},${H - 10}" stroke="${C["toxic"]}" stroke-width="3" fill="none"/>`,
+  ].join("");
+  return [
+    labBody(x0, y0, x1, y1, 170),
+    faceSW(x0, y1, 160, `<rect x="6" y="0" width="52" height="84" fill="${shade(C["line"], 0.5)}"/><g transform="translate(6,0)">${scr(52, 84)}</g>`),
+    faceSE(x1, y1, 160, `<rect x="6" y="0" width="40" height="10" fill="${C["lab-accent"]}"/><circle cx="14" cy="26" r="5" fill="${C["steel"]}"/><circle cx="32" cy="26" r="5" fill="${C["steel"]}"/>`),
+    box(x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, 8, C["lab-accent"], 170),
+    box(-0.32, -0.12, 0.32, 0.12, 10, C["steel"], 178),
+    ...[[-0.2, C["spectrum-cyan"]], [0, C["success"]], [0.2, C["lab-accent"]]].map(([x, c]) => cylinder(x, 0, 0.06, 30, c, 182, { opacity: 0.9 })),
+  ].join("");
+}));
+
+// 1-3 에너지 효율 — 생태 수조(생산자·소비자) + 받침 옆면에 에너지 피라미드
+DEV.push(device("dev-ecotank", 1.3, 0.9, 200, ({ x0, x1, y0, y1 }) => {
   const zb = 52, zt = 150, W = (x1 - x0) * 64, H = zt - zb;
   const [fx, fy] = iso(x0, y1, zt); // 앞면 좌상단
   const front = [
-    // 물풀
     ...[0.12, 0.3, 0.72, 0.88].map((u, k) => `<path d="M${W * u},${H} q${k % 2 ? 6 : -6},-${H * 0.25} 0,-${H * 0.45} t0,-${H * 0.3}" stroke="${shade(C["lab-accent"], 0.75)}" stroke-width="4" fill="none" stroke-linecap="round"/>`),
-    // 물고기 (꼬리 달린 타원)
     ...[[0.45, 0.35, C["fire"]], [0.62, 0.6, C["success"]], [0.25, 0.55, C["spectrum-cyan"]]].map(([u, v, c]) =>
       `<g transform="translate(${W * u},${H * v})"><ellipse rx="9" ry="5" fill="${c}"/><polygon points="8,0 15,-5 15,5" fill="${c}"/><circle cx="-4" cy="-1" r="1.3" fill="${C["keycap"]}"/></g>`),
-    // 기포
     ...[[0.55, 0.25], [0.57, 0.12], [0.8, 0.3]].map(([u, v]) => `<circle cx="${W * u}" cy="${H * v}" r="2.5" fill="none" stroke="${C["white"]}" stroke-opacity="0.8"/>`),
-    // 모래 바닥
     `<rect x="0" y="${H - 10}" width="${W}" height="10" fill="${C["success"]}" opacity="0.55"/>`,
   ].join("");
+  const D = (y1 - y0) * 64; // 옆면 폭
+  const pyramid = [
+    `<rect x="${D / 2 - 22}" y="34" width="44" height="11" fill="${C["lab-accent"]}"/>`,
+    `<rect x="${D / 2 - 14}" y="22" width="28" height="11" fill="${C["success"]}"/>`,
+    `<rect x="${D / 2 - 7}" y="10" width="14" height="11" fill="${C["fire"]}"/>`,
+  ].join("");
   return [
-    box(x0, y0, x1, y1, zb, C["white"], 0, { left: C["lab-wall-shade"], right: shade(C["lab-trim"], 1.05) }),
+    labBody(x0, y0, x1, y1, zb),
+    faceSE(x1, y1, zb, pyramid),
     box(x0 + 0.03, y0 + 0.03, x1 - 0.03, y1 - 0.03, H - 12, shade(C["sky-day"], 1.05), zb, { left: shade(C["spectrum-cyan"], 1.15), right: shade(C["spectrum-cyan"], 0.95) }),
     `<g transform="matrix(1,0.5,0,1,${fx.toFixed(1)},${fy.toFixed(1)})" opacity="0.95">${front}</g>`,
-    // 유리 테두리
     `<polygon points="${pts([iso(x0, y1, zb), iso(x1, y1, zb), iso(x1, y1, zt), iso(x0, y1, zt)])}" fill="${C["white"]}" fill-opacity="0.12" stroke="${C["lab-trim"]}" stroke-width="2"/>`,
     `<polygon points="${pts([iso(x1, y0, zb), iso(x1, y1, zb), iso(x1, y1, zt), iso(x1, y0, zt)])}" fill="${C["white"]}" fill-opacity="0.18" stroke="${C["lab-trim"]}" stroke-width="2"/>`,
     box(x0, y0, x1, y1, 8, C["lab-accent"], zt),
   ].join("");
 }));
 
-// STAGE 3 — 격리 구역 (어둡고 발광)
-DEV.push(device("dev-mito", 1.2, 1.2, ({ x0, x1, y0, y1 }) => [
-  box(x0, y0, x1, y1, 50, shade(C["steel"], 0.55), 0),
-  `<ellipse cx="0" cy="${iso(0, 0, 130)[1]}" rx="70" ry="70" fill="${C["fire"]}" opacity="0.35" filter="url(#g)"/>`,
-  cylinder(0, 0, 0.42, 150, shade(C["lab-glass"], 0.55), 50, { opacity: 0.6 }),
-  `<g transform="translate(0,${iso(0, 0, 120)[1]}) rotate(-25)"><ellipse rx="38" ry="18" fill="${C["fire"]}" opacity="0.9"/><path d="M-30,0 q6,-12 12,0 t12,0 t12,0 t12,0" stroke="${C["success"]}" stroke-width="3" fill="none"/></g>`,
-  cylinder(0, 0, 0.45, 14, shade(C["steel-dark"], 0.9), 200),
-  box(x1 - 0.25, y0 + 0.1, x1, y0 + 0.5, 90, shade(C["steel-dark"], 0.8), 0),
-  `<circle cx="${iso(x1 - 0.1, y0 + 0.3, 70)[0]}" cy="${iso(x1 - 0.1, y0 + 0.3, 70)[1]}" r="4" fill="${C["toxic"]}"/>`,
-].join("")));
+// ── STAGE 3-1 생명 현상 연구팀 (붉은 비상등) ──
 
-DEV.push(device("dev-pedigree", 1.4, 0.9, ({ x0, x1, y0, y1 }) => [
-  box(x0, y0, x1, y1, 80, shade(C["steel"], 0.5), 0),
-  box(x0 + 0.1, y0 + 0.05, x1 - 0.1, y0 + 0.25, 120, shade(C["steel-dark"], 0.8), 80),
-  // 가계도 화면 (앞면이 아닌 위로 세운 모니터 — 남서 방향)
-  `<g transform="matrix(1,0.5,0,1,${iso(x0 + 0.15, y0 + 0.25, 195)[0]},${iso(x0 + 0.15, y0 + 0.25, 195)[1]})">
-     <rect x="0" y="0" width="${(x1 - x0 - 0.3) * 64}" height="104" fill="${shade(C["bg-void"], 1.3)}"/>
-     <rect x="0" y="0" width="${(x1 - x0 - 0.3) * 64}" height="104" fill="${C["toxic"]}" opacity="0.06"/>
-     <rect x="10" y="12" width="14" height="14" fill="none" stroke="${C["toxic"]}" stroke-width="2"/><circle cx="52" cy="19" r="7" fill="none" stroke="${C["toxic"]}" stroke-width="2"/>
-     <line x1="24" y1="19" x2="45" y2="19" stroke="${C["toxic"]}" stroke-width="2"/><line x1="34" y1="19" x2="34" y2="44" stroke="${C["toxic"]}" stroke-width="2"/>
-     <line x1="16" y1="44" x2="56" y2="44" stroke="${C["toxic"]}" stroke-width="2"/>
-     <rect x="9" y="50" width="14" height="14" fill="${C["toxic"]}"/><circle cx="56" cy="57" r="7" fill="none" stroke="${C["toxic"]}" stroke-width="2"/>
-     <text x="8" y="94" font-family="Consolas, monospace" font-size="11" fill="${C["toxic"]}">X-LINK?</text>
-   </g>`,
-  `<circle cx="${iso(x1, y1, 60)[0] - 14}" cy="${iso(x1, y1, 60)[1]}" r="4" fill="${C["danger"]}"/>`,
-].join("")));
+// 3-1-1 혈액형 판정기 — 판정판 위 항A·항B 혈청 두 칸: 한쪽은 응집(알갱이), 한쪽은 고르게 섞임
+DEV.push(device("dev-bloodtype", 1.2, 1.2, 250, ({ x0, x1, y0, y1 }) => {
+  const well = (x, clumped) => {
+    const [cx, cy] = iso(x, 0.05, 98);
+    const base = `<ellipse cx="${cx}" cy="${cy}" rx="22" ry="11" fill="${shade(C["white"], 0.75)}"/>`;
+    if (!clumped) return base + `<ellipse cx="${cx}" cy="${cy}" rx="15" ry="7" fill="${shade(C["danger"], 0.75)}"/>`;
+    return base + [[-9, -2], [-3, 3], [4, -3], [9, 2], [0, -5], [-6, 5], [7, 5]].map(([dx, dy]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="3" fill="${shade(C["danger"], 0.6)}"/>`).join("");
+  };
+  const [la, lay] = iso(-0.24, 0.42, 96), [lb, lby] = iso(0.24, 0.42, 96);
+  return [
+    darkBody(x0, y0, x1, y1, 90),
+    // 혈청병 (뒤쪽): 항A 파랑 · 항B 노랑
+    cylinder(-0.42, -0.46, 0.08, 44, C["spectrum-blue"], 90, { opacity: 0.95 }),
+    cylinder(-0.42, -0.46, 0.05, 10, C["keycap"], 134),
+    cylinder(-0.18, -0.48, 0.08, 44, C["warn"], 90, { opacity: 0.95 }),
+    cylinder(-0.18, -0.48, 0.05, 10, C["keycap"], 134),
+    // 판정판
+    box(-0.5, -0.28, 0.5, 0.42, 6, shade(C["white"], 0.85), 90),
+    well(-0.24, true),
+    well(0.24, false),
+    label(la, lay + 14, "A", C["spectrum-blue"], 15),
+    label(lb, lby + 14, "B", C["warn"], 15),
+    `<ellipse cx="0" cy="${iso(0, 0, 110)[1]}" rx="60" ry="26" fill="${C["danger"]}" opacity="0.18" filter="url(#g)"/>`,
+    faceSW(x0, y1, 76, `<rect x="10" y="0" width="58" height="24" fill="${shade(C["bg-void"], 1.3)}"/>${label(39, 18, "ABO", C["toxic"], 15)}`),
+  ].join("");
+}));
 
-DEV.push(device("dev-immune", 1.0, 1.0, ({ x0, x1, y0, y1 }) => [
-  box(x0, y0, x1, y1, 96, shade(C["steel"], 0.55), 0),
-  cylinder(0, 0, 0.34, 30, shade(C["steel-dark"], 1.1), 96),
-  cylinder(0, 0, 0.26, 6, shade(C["bg-void"], 1.4), 126),
-  ...[0, 1, 2, 3, 4, 5].map((k) => {
-    const a = (k / 6) * Math.PI * 2;
-    return cylinder(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.035, 10, k % 2 ? C["toxic"] : C["screen-glow"], 128, { opacity: 0.9 });
-  }),
-  `<g transform="matrix(1,0.5,0,1,${iso(x0, y1, 84)[0] + 10},${iso(x0, y1, 84)[1] + 2})"><rect width="44" height="26" fill="${shade(C["bg-void"], 1.3)}"/><polyline points="3,18 10,18 14,6 18,22 22,12 30,12 34,16 41,16" stroke="${C["toxic"]}" stroke-width="2" fill="none"/></g>`,
-  `<ellipse cx="0" cy="${iso(0, 0, 130)[1]}" rx="40" ry="18" fill="${C["toxic"]}" opacity="0.25" filter="url(#g)"/>`,
-].join("")));
+// 3-1-2 세포 호흡 분석기 — 포도당 → 피루브산 2 → TCA 회로 → 전자 전달계 → ATP
+DEV.push(device("dev-respiration", 1.4, 0.9, 220, (f) => standMonitor(f, (W) => [
+  hexagon(14, 18, 9, C["warn"]),
+  arrow(25, 18, 33, 18, C["screen-bright"], 2),
+  `<circle cx="40" cy="12" r="5" fill="${C["fire"]}"/><circle cx="40" cy="25" r="5" fill="${C["fire"]}"/>`,
+  arrow(47, 18, 52, 30, C["screen-bright"], 2),
+  `<circle cx="${W - 16}" cy="42" r="11" fill="none" stroke="${C["toxic"]}" stroke-width="3"/>`,
+  `<polygon points="${W - 6},40 ${W - 1},46 ${W - 10},46" fill="${C["toxic"]}"/>`,
+  ...[0, 1, 2].map((k) => `<rect x="${6 + k * 15}" y="60" width="11" height="14" rx="2" fill="${[C["hologram"], C["spectrum-cyan"], C["spectrum-blue"]][k]}"/>`),
+  arrow(W - 20, 54, 50, 66, C["screen-bright"], 2),
+  label(W / 2, 97, "ATP", C["toxic"], 17),
+].join(""), C["danger"])));
+
+// 3-1-3 막 수송 분석기 — 인지질 이중층 + 통로 단백질(촉진 확산) + 펌프(능동 수송)
+DEV.push(device("dev-transport", 1.0, 1.0, 170, (f) => lowConsole(f, C["toxic"],
+  [
+    cylinder(0, 0, 0.34, 30, shade(C["steel-dark"], 1.1), 96),
+    cylinder(0, 0, 0.26, 6, shade(C["bg-void"], 1.4), 126),
+    ...[0, 1, 2, 3, 4, 5].map((k) => {
+      const a = (k / 6) * Math.PI * 2;
+      return cylinder(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.035, 10, k % 2 ? C["toxic"] : C["screen-glow"], 128, { opacity: 0.9 });
+    }),
+  ].join(""),
+  (W, H) => [
+    bilayer(2, 16, W - 4, 5, C["warn"], C["steel"], [[17, 26], [W - 16, W - 5]]),
+    `<rect x="17" y="13" width="9" height="20" rx="2" fill="${C["hologram"]}"/>`,
+    `<rect x="${W - 16}" y="12" width="11" height="22" rx="3" fill="${C["fire"]}"/>`,
+    ...[[8, 6], [34, 5], [12, 42], [40, 41]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${C["screen-bright"]}"/>`),
+    arrow(21.5, 4, 21.5, 44, C["screen-glow"], 1.5),
+    arrow(W - 10.5, 44, W - 10.5, 4, C["toxic"], 1.5),
+  ].join(""),
+)));
+
+// ── STAGE 3-2 생명 에너지 연구팀 (호박색 비상등) ──
+
+// 3-2-1 비상 발전기(해당 과정) — 기둥 안: 포도당 1 → 피루브산 2, 옆 게이지: ATP
+DEV.push(device("dev-glycolysis", 1.2, 1.2, 250, (f) => glassColumn(f, C["warn"], [
+  hexagon(0, -30, 16, C["warn"], C["screen-bright"], 2),
+  arrow(-6, -12, -18, 8, C["screen-bright"], 2.5),
+  arrow(6, -12, 18, 8, C["screen-bright"], 2.5),
+  `<circle cx="-22" cy="18" r="9" fill="${C["fire"]}"/><circle cx="22" cy="18" r="9" fill="${C["fire"]}"/>`,
+].join(""), [0, 1, 2, 3].map((k) => `<rect x="6" y="${50 - k * 14}" width="14" height="10" fill="${k < 2 ? C["toxic"] : C["steel-dark"]}"/>`).join(""))));
+
+// 3-2-2 전자 전달계 제어기 — 내막 + 단백질 복합체 3개 + ATP 합성 효소, H⁺ 흐름
+DEV.push(device("dev-etc", 1.4, 0.9, 220, (f) => standMonitor(f, (W) => {
+  const my = 44;
+  return [
+    `<rect x="2" y="${my}" width="${W - 4}" height="16" fill="${C["warn"]}" opacity="0.35"/>`,
+    `<line x1="2" y1="${my}" x2="${W - 2}" y2="${my}" stroke="${C["warn"]}" stroke-width="2"/><line x1="2" y1="${my + 16}" x2="${W - 2}" y2="${my + 16}" stroke="${C["warn"]}" stroke-width="2"/>`,
+    ...[0, 1, 2].map((k) => `<rect x="${5 + k * 14}" y="${my - 6}" width="10" height="28" rx="3" fill="${[C["hologram"], C["spectrum-cyan"], C["spectrum-blue"]][k]}"/>`),
+    // ATP 합성 효소 (막대 + 머리)
+    `<rect x="${W - 18}" y="${my - 6}" width="8" height="28" fill="${C["toxic"]}"/><circle cx="${W - 14}" cy="${my + 30}" r="8" fill="${C["toxic"]}"/>`,
+    ...[[10, 22], [26, 18], [40, 24]].map(([x, y]) => label(x, y, "H+", C["screen-bright"], 10)),
+    arrow(W - 14, 26, W - 14, my - 8, C["screen-bright"], 2),
+    label(W - 14, 98, "ATP", C["toxic"], 13),
+    label(22, 96, "O2", C["hologram"], 10),
+  ].join("");
+}, C["warn"])));
+
+// 3-2-3 효소 반응 제어기 — 위: 효소 모형(활성 부위에 경쟁적 저해제 A, 다른 자리에 비경쟁적 저해제 B)
+//                         앞 화면: 기질 농도-반응 속도 (A는 결국 따라잡고, B는 최대 속도가 낮다)
+DEV.push(device("dev-inhibitor", 1.0, 1.0, 170, (f) => {
+  const [cx, cy] = iso(0, 0, 140);
+  return lowConsole(f, C["warn"],
+    [
+      cylinder(0, 0, 0.34, 12, shade(C["steel-dark"], 1.1), 96),
+      `<g transform="translate(${cx},${cy})">${enzyme(0, 0, 20, C["toxic"])}<rect x="9" y="-5" width="10" height="10" fill="${C["danger"]}"/><polygon points="-20,-14 -30,-22 -26,-8" fill="${C["spectrum-violet"]}"/></g>`,
+    ].join(""),
+    (W, H) => [
+      `<line x1="4" y1="${H - 5}" x2="${W - 2}" y2="${H - 5}" stroke="${C["steel"]}" stroke-width="1.5"/><line x1="4" y1="${H - 5}" x2="4" y2="3" stroke="${C["steel"]}" stroke-width="1.5"/>`,
+      `<path d="M5,${H - 6} Q14,8 ${W - 3},7" stroke="${C["toxic"]}" stroke-width="2.5" fill="none"/>`,
+      `<path d="M5,${H - 6} Q22,22 ${W - 3},10" stroke="${C["danger"]}" stroke-width="2" fill="none" stroke-dasharray="4 2"/>`,
+      `<path d="M5,${H - 6} Q14,22 ${W - 3},24" stroke="${C["spectrum-violet"]}" stroke-width="2.5" fill="none"/>`,
+    ].join(""),
+  );
+}));
+
+// ── STAGE 3-3 최신 생명과학 뉴스 아카이브 (보랏빛 비상등) ──
+
+// 3-3-1 2026 노벨 — 광유전학: 위에서 파란 빛이 신경세포를 비춘다, 아래엔 빛을 향해 헤엄치는 녹조류
+DEV.push(device("dev-news-opto", 1.2, 1.2, 250, (f) => glassColumn(f, C["spectrum-blue"], [
+  `<polygon points="-6,-66 6,-66 26,4 -26,4" fill="${C["spectrum-blue"]}" opacity="0.4"/>`,
+  `<circle cx="0" cy="-66" r="7" fill="${C["hologram"]}"/>`,
+  `<circle cx="0" cy="-10" r="10" fill="${C["screen-bright"]}"/>`,
+  ...[2.4, 3.1, 3.9, 0.6].map((a) => `<line x1="0" y1="-10" x2="${(Math.cos(a) * 24).toFixed(1)}" y2="${(-10 + Math.sin(a) * 24).toFixed(1)}" stroke="${C["screen-bright"]}" stroke-width="3"/>`),
+  `<line x1="8" y1="-4" x2="20" y2="26" stroke="${C["screen-bright"]}" stroke-width="3"/>`,
+  `<circle cx="0" cy="-10" r="20" fill="${C["toxic"]}" opacity="0.25"/>`,
+  `<ellipse cx="-16" cy="40" rx="7" ry="5" fill="${C["toxic"]}"/><path d="M-21,37 q-6,-8 -2,-14 M-19,36 q-1,-9 4,-13" stroke="${C["toxic"]}" stroke-width="1.5" fill="none"/>`,
+].join(""), label(13, 22, "20", C["hologram"], 11) + label(13, 36, "26", C["hologram"], 11))));
+
+// 3-3-2 2025 노벨 — 조절 T세포(Foxp3) 뉴스 화면 + Y자 항체(결합 부위 2개)
+DEV.push(device("dev-news-treg", 1.4, 0.9, 220, (f) => standMonitor(f, (W) => [
+  `<rect x="0" y="0" width="${W}" height="16" fill="${C["spectrum-violet"]}"/>`,
+  label(W / 2, 12, "NOBEL 2025", C["screen-bright"], 10),
+  `<path d="M18,72 L18,50 L8,34 M18,50 L28,34" stroke="${C["hologram"]}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  `<circle cx="8" cy="32" r="3" fill="${C["toxic"]}"/><circle cx="28" cy="32" r="3" fill="${C["toxic"]}"/>`,
+  `<circle cx="${W - 18}" cy="48" r="14" fill="${C["spectrum-cyan"]}" opacity="0.85"/><circle cx="${W - 18}" cy="48" r="6" fill="${C["spectrum-violet"]}"/>`,
+  label(W - 18, 74, "Treg", C["screen-bright"], 11),
+  label(W / 2, 96, "FOXP3", C["toxic"], 13),
+].join(""), C["spectrum-violet"])));
+
+// 3-3-3 2025 맞춤형 염기 편집 — 위: 지질 나노입자, 앞 화면: 간 + 한 글자만 바뀐 DNA
+DEV.push(device("dev-news-baseedit", 1.0, 1.0, 170, (f) => lowConsole(f, C["spectrum-violet"],
+  [
+    cylinder(0, 0, 0.34, 10, shade(C["steel-dark"], 1.1), 96),
+    cylinder(0, 0, 0.3, 40, shade(C["lab-glass"], 0.55), 106, { opacity: 0.45 }),
+    ...[[-0.1, -0.08, 116], [0.1, 0.02, 122], [-0.02, 0.12, 130], [0.08, -0.12, 134]].map(([x, y, z]) => {
+      const [px, py] = iso(x, y, z);
+      return `<circle cx="${px}" cy="${py}" r="7" fill="${C["warn"]}" opacity="0.85"/><circle cx="${px}" cy="${py}" r="7" fill="none" stroke="${C["screen-bright"]}" stroke-width="1.5"/>`;
+    }),
+    cylinder(0, 0, 0.32, 6, shade(C["steel-dark"], 1.1), 146),
+  ].join(""),
+  (W, H) => [
+    `<path d="M4,16 Q6,6 18,6 Q26,6 26,14 Q26,26 14,30 Q4,32 4,16 Z" fill="${shade(C["fire"], 0.6)}"/>`,
+    ...[0, 1, 2, 3, 4].map((k) => `<line x1="${32 + k * 3}" y1="${6 + k * 8}" x2="${W - 6 - (k % 2) * 2}" y2="${6 + k * 8}" stroke="${k === 2 ? C["toxic"] : C["steel"]}" stroke-width="${k === 2 ? 4 : 2}"/>`),
+    label(14, H - 4, "N=1", C["screen-bright"], 10),
+  ].join(""),
+)));
 
 // ───────────────────────────── 출력 ─────────────────────────────
 

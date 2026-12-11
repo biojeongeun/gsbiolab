@@ -21,9 +21,15 @@
   "speaker-cab": 2,
   "floor-hatch": 2,
   "dev-microscope": 2,
-  "dev-sequencer": 2,
-  "dev-mito": 2,
-  "dev-pedigree": 2,
-  "dev-immune": 2,
-  "dev-ecotank": 2
+  "dev-ecotank": 2,
+  "dev-enzyme-analyzer": 2,
+  "dev-bloodtype": 2,
+  "dev-respiration": 2,
+  "dev-transport": 2,
+  "dev-glycolysis": 2,
+  "dev-etc": 2,
+  "dev-inhibitor": 2,
+  "dev-news-opto": 2,
+  "dev-news-treg": 2,
+  "dev-news-baseedit": 2
 }
