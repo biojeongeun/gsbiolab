@@ -10,7 +10,7 @@
  *
  * 산출물
  *   assets-src/rooms/room-lab.png         STAGE 1 — 평화로운 도시의 연구소 (밝음)
- *   assets-src/rooms/room-quarantine.png  STAGE 3 — 아포칼립스 도시 격리 구역 (어두움)
+ *   assets-src/rooms/room-qz-1~3.png      STAGE 3 — 아포칼립스 도시 격리 구역 3곳 (어두움)
  *   assets-src/gen/dev-*.png              조사 가능한 장치 스프라이트 (asset-scale 2)
  *
  * 좌표계: 월드 px (타일 128×64, 타일 (0,0) 중심 = 원점). 그림은 절반 해상도로 래스터해
@@ -655,8 +655,8 @@ function render(svg, scale) {
 mkdirSync(join(root, "assets-src", "rooms"), { recursive: true });
 mkdirSync(join(root, "assets-src", "gen"), { recursive: true });
 
-// room-quarantine = 히든 스테이지(뉴스 아카이브), room-qz-1~3 = STAGE 3 구역별 연구소
-for (const [name, theme, zone] of [["lab", "lab", null], ["quarantine", "quarantine", null], ["qz-1", "quarantine", "qz-1"], ["qz-2", "quarantine", "qz-2"], ["qz-3", "quarantine", "qz-3"]]) {
+// room-qz-1~3 = STAGE 3 구역별 연구소 (옛 히든 스테이지 배경 room-quarantine은 히든 삭제와 함께 뺐다)
+for (const [name, theme, zone] of [["lab", "lab", null], ["qz-1", "quarantine", "qz-1"], ["qz-2", "quarantine", "qz-2"], ["qz-3", "quarantine", "qz-3"]]) {
   const r = room(theme, zone);
   writeFileSync(join(root, "assets-src", "rooms", `room-${name}.png`), render(r.svg, RES));
   const f = r.frame;

@@ -13,9 +13,6 @@ import { immuneScan } from "./puzzles/immune-scan/puzzle";
 import { mitoReactor } from "./puzzles/mito-reactor/puzzle";
 import { enzymeLock } from "./puzzles/enzyme-lock/puzzle";
 import { photoPanel } from "./puzzles/photo-panel/puzzle";
-import { dnaReplicator } from "./puzzles/dna-replicator/puzzle";
-import { pedigreeLock } from "./puzzles/pedigree-lock/puzzle";
-import { biotechLab } from "./puzzles/biotech-lab/puzzle";
 import { newsOpto } from "./puzzles/news-opto/puzzle";
 import { newsTreg } from "./puzzles/news-treg/puzzle";
 import { newsBaseedit } from "./puzzles/news-baseedit/puzzle";
@@ -34,11 +31,7 @@ export const puzzles: PuzzleModule[] = [
   mitoReactor,
   enzymeLock,
   photoPanel,
-  // STAGE 3-3 — 생물의 유전 구역 (보안코드 4·8·2)
-  dnaReplicator,
-  pedigreeLock,
-  biotechLab,
-  // HIDDEN — 최신 생명과학 뉴스 (보안코드 3·2·1)
+  // STAGE 3-3 — 최신 생명과학 뉴스 아카이브 (옛 히든 스테이지에서 옮김, 보안코드 3·2·1)
   newsOpto,
   newsTreg,
   newsBaseedit,

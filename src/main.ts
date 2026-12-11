@@ -20,7 +20,6 @@ import {
   CONTACT_CATEGORIES,
   ALLOW_CONTINUE,
   GIFT_TIERS,
-  HIDDEN_MAX_FAILS,
   FULLSCREEN,
 } from "./config";
 import {
@@ -36,7 +35,6 @@ import {
 import { setupQuarantine } from "./stage/quarantine";
 import { QZ_ZONES } from "./maps/quarantine-room";
 import { puzzles } from "./registry";
-import { sessionStats } from "./engine/core/stats";
 
 /** design-tokens.json → :root CSS 변수 주입 (색·치수 단일 소스) */
 function applyTokens(): void {
@@ -339,7 +337,7 @@ async function startStage2(app: HTMLElement, preset?: "m" | "f"): Promise<void> 
   await startStage3(app, tier, character);
 }
 
-/** STAGE 3: 격리 구역 3-1 → 3-2 → 3-3 → (히든). ?stage=3[&zone=qz-2] 재도전은 여기로 곧장 들어온다 */
+/** STAGE 3: 격리 구역 3-1 → 3-2 → 3-3. ?stage=3[&zone=qz-2] 재도전은 여기로 곧장 들어온다 */
 async function startStage3(
   app: HTMLElement,
   tier: GiftTier | null,
@@ -359,8 +357,6 @@ async function startStage3(
   }
 
   const zone0 = QZ_ZONES.find((z) => z.id === startZone) ?? QZ_ZONES[0];
-  // 히든 조건은 STAGE 3 오답만 센다 — STAGE 1에서 한 프로그램으로 이어 오면 그 오답이 섞여 있다
-  const failsBefore = sessionStats.fails;
   let currentZone: string = zone0.id;
   const qz = setupQuarantine(app, {
     solveEvents: puzzles.filter((p) => p.manifest.act === 3).map((p) => p.manifest.reward.event),
@@ -371,16 +367,10 @@ async function startStage3(
     qz.stop();
     void showDialogue("#qz-escape", app).then(() => showStage3Escape(app, tier));
   });
-  // 3-3 철문 — 오답이 적었으면 히든 스테이지, 아니면 탈출
-  bus.on("stage3:zone3-cleared", () => {
-    if (sessionStats.fails - failsBefore <= HIDDEN_MAX_FAILS) game.enterMap("qz-hidden");
-    else bus.emit("stage3:escaped");
-  });
   // 구역 진입 — 첫 구역 말고는 철문을 지나 들어온 것: 타이틀 카드 → 구역 대사
   const zoneIntro: Record<string, string> = {
     "qz-2": "#qz-zone2-intro",
     "qz-3": "#qz-zone3-intro",
-    "qz-hidden": "#qz-hidden-intro",
   };
   for (const z of QZ_ZONES) {
     bus.on(`map:enter:${z.id}`, () => {

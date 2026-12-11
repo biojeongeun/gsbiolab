@@ -1,13 +1,13 @@
 /**
- * STAGE 3 — 「아포칼립스 도시 생물연구소 격리 구역」: 세부 구역 3개 + 히든.
- *   3-1 생명 현상 연구팀 → 3-2 생명 에너지 연구팀 → 3-3 유전자 분석 연구팀 → (조건부) 히든: 최신 뉴스
+ * STAGE 3 — 「아포칼립스 도시 생물연구소 격리 구역」: 세부 구역 3개.
+ *   3-1 생명 현상 연구팀 → 3-2 생명 에너지 연구팀 → 3-3 최신 생명과학 뉴스 아카이브 → 탈출
  * 구역마다 장치 3대가 보안코드 세 자리를 하나씩 내주고, 철문을 열면 다음 구역으로 간다.
  * 좀비 거리·산소·ATP는 구역을 넘어가도 그대로 이어진다.
  *
  * 배경: scripts/draw-lab.mjs가 구역마다 따로 그린다 (기하는 lab-room과 같다 — 벽·충돌 자리 공통).
  *   3-1 room-qz-1 붉은 등·침대·신경세포 스크린 · 3-2 room-qz-2 호박색 등·배관·식물 재배대
- *   3-3 room-qz-3 보랏빛 등·서버랙·DNA 스크린 · 히든 room-quarantine
- * 장치 자리(A·B·C)는 네 구역이 같다 — 충돌 박스가 스프라이트에 맞춰져 있기 때문.
+ *   3-3 room-qz-3 보랏빛 등·서버랙·DNA 스크린
+ * 장치 자리(A·B·C)는 세 구역이 같다 — 충돌 박스가 스프라이트에 맞춰져 있기 때문.
  *   A [3,6] dev-mito · B [7.5,3] dev-pedigree · C [7,8] dev-immune
  * 혐오 표현 금지 원칙: 피·시체·괴물 그림 없음. 공포는 어둠·소리·창밖 그림자로만.
  * 좀비 거리·산소·ATP HUD는 src/stage/quarantine.ts가 맡는다(엔진 밖).
@@ -116,29 +116,16 @@ export const qz2 = zone({
   next: { toMap: "qz-3" },
 });
 
-/** 3-3 생물의 유전 구역 — 보안코드 482. 문을 열면 main.ts가 히든 진입 여부를 정한다 */
+/** 3-3 최신 생명과학 뉴스 아카이브 (옛 히든 스테이지의 문제를 옮김) — 보안코드 321. 문을 열면 탈출 */
 export const qz3 = zone({
   id: "qz-3",
-  devices: [
-    { puzzleId: "dna-replicator", name: "유전정보 해독기", digit: "4" },
-    { puzzleId: "pedigree-lock", name: "격리 유전 분석기", digit: "8" },
-    { puzzleId: "biotech-lab", name: "생명공학 실험대", digit: "2" },
-  ],
-  code: "482",
-  background: "room-qz-3",
-  next: { emit: "stage3:zone3-cleared" },
-});
-
-/** 히든 — 최신 생명과학 뉴스 아카이브. 보안코드 321 */
-export const qzHidden = zone({
-  id: "qz-hidden",
   devices: [
     { puzzleId: "news-opto", name: "뉴스 아카이브 ① 2026", digit: "3" },
     { puzzleId: "news-treg", name: "뉴스 아카이브 ② 2025", digit: "2" },
     { puzzleId: "news-baseedit", name: "뉴스 아카이브 ③ 2025", digit: "1" },
   ],
   code: "321",
-  background: "room-quarantine",
+  background: "room-qz-3",
   next: { emit: "stage3:escaped" },
 });
 
@@ -146,6 +133,5 @@ export const qzHidden = zone({
 export const QZ_ZONES = [
   { id: qz1.id, label: "STAGE 3-1", name: "생명 현상 연구팀 구역" },
   { id: qz2.id, label: "STAGE 3-2", name: "생명 에너지 연구팀 구역" },
-  { id: qz3.id, label: "STAGE 3-3", name: "유전자 분석 연구팀 구역" },
-  { id: qzHidden.id, label: "HIDDEN STAGE", name: "최신 생명과학 뉴스 아카이브" },
+  { id: qz3.id, label: "STAGE 3-3", name: "최신 생명과학 뉴스 아카이브" },
 ] as const;

@@ -73,8 +73,8 @@ export const GIFT_KIOSK_HELP = "STAGE 1 탈출 화면에서 받은 선물 교환
 
 /**
  * 좀비와의 거리(m) — 시작값, 초당 접근 속도(구역 배율 ZONE_ZOMBIE_SPEEDUP을 곱한다), 오답 1회당 접근.
- * 수치는 3-1부터 히든까지 한 번도 되돌아가지 않는다 — 장치를 풀어도 회복 없음.
- * 구역마다 약 4분이면: 3-1~3-3에 약 75m, 히든에 약 36m를 쓴다 → 오답 몇 번의 여유.
+ * 수치는 3-1부터 3-3까지 한 번도 되돌아가지 않는다 — 장치를 풀어도 회복 없음.
+ * 구역마다 약 4분이면: 3-1~3-3에 약 75m를 쓴다 → 오답 몇 번의 여유.
  */
 export const ZOMBIE_START_M = 150;
 export const ZOMBIE_SPEED_MPS = 0.08;
@@ -90,17 +90,14 @@ export const ATP_MOVE_COST_PER_S = 1.0;
 export const ATP_REST_GAIN_PER_S = 0.6;
 export const ATP_EMPTY_SPEED = 0.45;
 
-// ───────────── STAGE 3 세부 구역 (3-1 → 3-2 → 3-3 → 히든) ─────────────
+// ───────────── STAGE 3 세부 구역 (3-1 → 3-2 → 3-3) ─────────────
 
 /** 구역별 좀비 접근 속도 배율 — 깊이 들어갈수록 빨라진다 */
 export const ZONE_ZOMBIE_SPEEDUP: Record<string, number> = {
   "qz-1": 1,
   "qz-2": 1.3,
   "qz-3": 1.6,
-  "qz-hidden": 1.9,
 };
-/** 3-3까지 오답(퍼즐+보안코드)이 이 횟수 이하이면 히든 스테이지가 열린다 */
-export const HIDDEN_MAX_FAILS = 5;
 
 /** 좀비가 다가오며 화면이 흔들리는 주기(초) */
 export const QUAKE_EVERY_S = 40;

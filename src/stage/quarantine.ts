@@ -413,7 +413,7 @@ export function setupQuarantine(app: HTMLElement, h: Options): QuarantineHandle 
     },
     enterZone(zoneId, _first) {
       zoneSpeed = ZONE_ZOMBIE_SPEEDUP[zoneId] ?? 1;
-      zoneTag.textContent = zoneId === "qz-hidden" ? "HIDDEN" : `STAGE ${zoneId.replace("qz-", "3-")}`;
+      zoneTag.textContent = `STAGE ${zoneId.replace("qz-", "3-")}`;
       // 새 구역 = 새 유리
       crackLevel = 0;
       cracks.dataset.level = "0";
