@@ -80,6 +80,28 @@
 .lq-sheet-lead {
   margin: 0;
 }
+/* 자료가 많은 문항: 글자·칸을 줄여 표와 진술이 나란히 들어가게 한다 */
+.lq-sheet-tight {
+  font-size: 0.84rem;
+  gap: 0.4rem;
+}
+.lq-sheet-tight .lq-sheet {
+  flex-wrap: nowrap;
+  font-size: inherit;
+}
+.lq-sheet-tight .lq-table th,
+.lq-sheet-tight .lq-table td {
+  padding: 0.12rem 0.45rem;
+}
+.lq-sheet-tight .lq-statements {
+  gap: 0.2rem;
+  line-height: 1.4;
+}
+@media (max-width: 560px) {
+  .lq-sheet-tight .lq-sheet {
+    flex-wrap: wrap;
+  }
+}
 .lq-statements {
   list-style: none;
   margin: 0;
