@@ -108,8 +108,8 @@ export const qz2 = zone({
   id: "qz-2",
   devices: [
     { puzzleId: "mito-reactor", name: "비상 발전기", digit: "3" },
-    { puzzleId: "enzyme-lock", name: "효소 반응 제어기", digit: "0" },
-    { puzzleId: "photo-panel", name: "광합성 패널", digit: "2" },
+    { puzzleId: "enzyme-lock", name: "전자 전달계 제어기", digit: "0" },
+    { puzzleId: "photo-panel", name: "효소 반응 제어기", digit: "2" },
   ],
   code: "302",
   background: "room-qz-2",

@@ -1,4 +1,4 @@
-/** 효소 반응 제어기 — 억제제 분석 — 문항은 steps.ts, 정답 클릭 순서는 autoplay.ts */
+/** 전자 전달계 제어기 — 문항은 steps.ts, 정답 클릭 순서는 autoplay.ts */
 import type { PuzzleModule } from "../../engine/puzzle-host/types";
 import manifest from "./manifest.json";
 import { mountQuiz } from "../_shared/lab-quiz";
@@ -10,7 +10,7 @@ export const enzymeLock: PuzzleModule = {
   mount: (api) =>
     mountQuiz(api, {
       theme: "dark",
-      device: "ENZYME CONTROL · INHIBITOR LAB",
+      device: "ELECTRON TRANSPORT · ATP SYNTHASE",
       steps: STEPS,
       testId: "quiz-enzyme-lock",
     }),

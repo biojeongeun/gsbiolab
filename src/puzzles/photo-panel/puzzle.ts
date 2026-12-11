@@ -1,4 +1,4 @@
-/** 광합성 패널 — 엽록체 회로 — 문항은 steps.ts, 정답 클릭 순서는 autoplay.ts */
+/** 효소 반응 제어기 — 문항은 steps.ts, 정답 클릭 순서는 autoplay.ts */
 import type { PuzzleModule } from "../../engine/puzzle-host/types";
 import manifest from "./manifest.json";
 import { mountQuiz } from "../_shared/lab-quiz";
@@ -10,7 +10,7 @@ export const photoPanel: PuzzleModule = {
   mount: (api) =>
     mountQuiz(api, {
       theme: "dark",
-      device: "PHOTO PANEL · CHLOROPLAST LINE",
+      device: "ENZYME CONTROL · INHIBITOR LAB",
       steps: STEPS,
       testId: "quiz-photo-panel",
     }),
