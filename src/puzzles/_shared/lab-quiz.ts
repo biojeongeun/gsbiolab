@@ -90,6 +90,8 @@ export function mountQuiz(api: PuzzleApi, cfg: QuizConfig): () => void {
 
     if (step.kind === "choice") {
       const grid = el("div", "lq-options");
+      // 문장형 보기(학생 제작 문항)는 한 줄에 하나씩 쌓는다
+      if (step.options.some((o) => o.length > 24)) grid.classList.add("lq-options-long");
       step.options.forEach((label, i) => {
         const b = el("button", "lq-chip", label);
         b.dataset.testid = `lq-opt-${i}`;
