@@ -299,15 +299,16 @@ body {
 
 .dialogue-hint {
   text-align: right;
-  color: var(--color-line);
+  color: var(--color-text);
   font-size: 0.75rem;
   margin-top: 0.5rem;
   animation: dialogue-blink 1.2s infinite;
 }
 
+/* 0.2까지 내려가면 깜빡이는 동안 회색으로 보여 안 읽힌다 — 옅게만 깜빡 */
 @keyframes dialogue-blink {
   50% {
-    opacity: 0.2;
+    opacity: 0.55;
   }
 }
 
@@ -668,7 +669,7 @@ mark.key-phrase {
 }
 
 .overlay-hint {
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  color: var(--color-text);
   font-size: 0.72rem;
   letter-spacing: 0.08em;
 }
@@ -888,7 +889,7 @@ mark.key-phrase {
 
 /* 재수색 안내 — 본문(단서)보다 한 단 낮은 톤 */
 .discovery-footer {
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  color: var(--color-text);
   font-size: 0.82rem;
   line-height: 1.6;
   border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent);
@@ -1253,7 +1254,7 @@ mark.key-phrase {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
 }
 [data-stage="1"] .dialogue-speaker { color: var(--color-lab-accent); font-weight: 800; }
-[data-stage="1"] .dialogue-hint { color: var(--color-lab-trim); }
+[data-stage="1"] .dialogue-hint { color: var(--color-keycap); }
 [data-stage="1"] .puzzle-overlay { background: color-mix(in srgb, var(--color-lab-trim) 35%, transparent); }
 [data-stage="1"] .puzzle-frame {
   background: var(--color-white);
@@ -1271,6 +1272,10 @@ mark.key-phrase {
   color: var(--color-keycap);
   border-color: var(--color-lab-accent);
 }
+/* 흰 패널 위의 보조 글씨(키 안내·닫기·재수색 안내)는 어두운 테마용 밝은 회색이라 거의 안 보인다 → 검정 */
+[data-stage="1"] .overlay-hint,
+[data-stage="1"] .discovery-footer { color: var(--color-keycap); }
+[data-stage="1"] .discovery-panel .note-close { color: var(--color-keycap); border-color: var(--color-lab-trim); }
 [data-stage="1"] .game-canvas { background: var(--color-lab-wall); }
 .title-screen {
   background:
@@ -1279,13 +1284,13 @@ mark.key-phrase {
 }
 .title-screen .title-sub { color: var(--color-lab-accent); }
 .title-screen .title-main { color: var(--color-keycap); text-shadow: none; }
+.title-screen .title-credit { color: var(--color-keycap); }
 .title-screen .title-start {
   color: var(--color-white);
   background: var(--color-lab-accent);
   border-color: var(--color-lab-accent);
   text-shadow: none;
 }
-.title-screen .title-credit { color: var(--color-lab-trim); }
 
 /* STAGE 3 — 격리 구역: 붉은 비상 톤 */
 [data-stage="3"] .dialogue-box {
