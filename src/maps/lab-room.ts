@@ -31,7 +31,7 @@ export const labRoom: GameMap = {
     { x0: -1, y0: -1, x1: 0.9, y1: 0.9 }, // 화분 (북쪽 구석)
     { x0: 10.8, y0: -1, x1: 13, y1: 1.0 }, // 화분 (문 옆)
     { x0: 2.1, y0: 5.4, x1: 3.9, y1: 6.6 }, // 현미경 스테이션
-    { x0: 6.95, y0: 2.45, x1: 8.05, y1: 3.55 }, // DNA 분석기
+    { x0: 6.95, y0: 2.45, x1: 8.05, y1: 3.55 }, // 효소 분석기
     { x0: 6.3, y0: 7.45, x1: 7.7, y1: 8.55 }, // 생태 수조
   ],
   objects: [
@@ -49,7 +49,7 @@ export const labRoom: GameMap = {
     },
     {
       id: "gene-flow",
-      name: "DNA 분석기",
+      name: "효소 분석기",
       sprite: "dev-sequencer",
       tile: [7.5, 3],
       range: 1.6,

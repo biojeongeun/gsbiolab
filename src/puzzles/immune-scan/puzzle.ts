@@ -1,4 +1,4 @@
-/** 면역 분석 단말 — 방어 작용 — 문항은 steps.ts, 정답 클릭 순서는 autoplay.ts */
+/** 막 수송 분석기 — 방어 작용 — 문항은 steps.ts, 정답 클릭 순서는 autoplay.ts */
 import type { PuzzleModule } from "../../engine/puzzle-host/types";
 import manifest from "./manifest.json";
 import { mountQuiz } from "../_shared/lab-quiz";
@@ -10,7 +10,7 @@ export const immuneScan: PuzzleModule = {
   mount: (api) =>
     mountQuiz(api, {
       theme: "dark",
-      device: "IMMUNE ANALYZER · BLOOD BANK",
+      device: "MEMBRANE TRANSPORT · CHANNEL 3",
       steps: STEPS,
       testId: "quiz-immune-scan",
     }),

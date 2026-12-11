@@ -94,9 +94,9 @@ function zone(z: ZoneSpec): GameMap {
 export const qz1 = zone({
   id: "qz-1",
   devices: [
-    { puzzleId: "nerve-relay", name: "신경 신호 중계기", digit: "5" },
-    { puzzleId: "glucose-ctrl", name: "혈당 조절 장치", digit: "2" },
-    { puzzleId: "immune-scan", name: "면역 분석 단말", digit: "1" },
+    { puzzleId: "nerve-relay", name: "혈액형 판정기", digit: "5" },
+    { puzzleId: "glucose-ctrl", name: "세포 호흡 분석기", digit: "2" },
+    { puzzleId: "immune-scan", name: "막 수송 분석기", digit: "1" },
   ],
   code: "521",
   background: "room-qz-1",

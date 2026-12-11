@@ -64,6 +64,22 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.lq-sheet-stack .lq-table {
+  align-self: center;
+}
+.lq-table.lq-center td,
+.lq-table.lq-center th {
+  text-align: center;
+}
+/* 설명 문단 + 진술 목록을 위에서 아래로 쌓는 자료 */
+.lq-sheet-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+.lq-sheet-lead {
+  margin: 0;
+}
 .lq-statements {
   list-style: none;
   margin: 0;

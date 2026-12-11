@@ -1,7 +1,7 @@
 import type { QuizStep } from "../_shared/types";
 
 /**
- * STAGE 1 · DNA 분석기 — 효소의 특성. 학생 제작 문제 1-2.
+ * STAGE 1 · 효소 분석기 — 효소의 특성. 학생 제작 문제 1-2.
  * 보안코드 2번 자리 = 2
  */
 export const DIGIT = "2";
